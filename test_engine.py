@@ -25,8 +25,6 @@ class Tests(unittest.TestCase):
             self.assertIsNone(self.m.memory)
 
     def stripe_scene(self):
-        # The clean input has a trackable texture. Only the mosh history has
-        # a bright stripe, so it cannot reappear elsewhere via a reveal mask.
         import cv2 as cv
         rng=np.random.default_rng(42)
         tex=rng.integers(30,170,(360,640),np.uint8)

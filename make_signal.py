@@ -1,4 +1,3 @@
-"""Build the layered artwork for the moving demo input."""
 from pathlib import Path
 import cv2 as cv
 import numpy as np
@@ -29,7 +28,6 @@ for _ in range(3300):
             sky[y,max(x-5,0):x+6]+=70
 sky += rng.normal(0,4,(H,W,1))
 save("sky.png",sky)
-# Scanned, displaced disc
 texture = sum(noise(9*2**i,14*2**i)*.83**i for i in range(8))
 disc = np.zeros_like(sky)+[255,92,42]
 disc += (np.clip((470-Y)/310,-1,1))[...,None]*[6,69,34]
@@ -45,7 +43,6 @@ for _ in range(92):
         disc[y:y+2,x:x+rng.integers(75,363)] += [55,15,4]
 save("sun.png",disc)
 
-# A stack of ridgelines lit from the valley, with scree textured by correlated noise.
 rock = np.zeros_like(sky)
 for layer,(y0,dip,rough,seed) in enumerate([(480,215,55,0),(512,239,94,5),(603,246,105,6),(745,218,122,4),(905,176,93,0)]):
     idx = np.arange(W)
@@ -56,7 +53,6 @@ for layer,(y0,dip,rough,seed) in enumerate([(480,215,55,0),(512,239,94,5),(603,2
         ridge += rough*.61**i*np.interp(idx,np.linspace(0,W,n),rng.standard_normal(n))*(.36+distance*.78)
     ridge += 40*np.sin(idx*.009+seed)
     depth = Y-ridge
-    # Draw sloping, broken facets along the light-facing edge
     sx = (X+depth*.45*np.sign(X-960)+noise(42,32)*7).astype('f')
     heights = np.interp(sx.clip(0,W-1),idx,ridge)
     light = np.gradient(cv.GaussianBlur(heights,(7,7),2),axis=1)*np.sign(960-X)

@@ -1,4 +1,3 @@
-"""Optional local loopback test. Only generated color bars are sent."""
 import time
 from unittest.mock import patch
 import numpy as np
@@ -11,7 +10,6 @@ def check():
     a[:,:640]=[7,61,249]
     a[:,640:]=[197,140,11]
     with pyvirtualcam.Camera(width=1280,height=720,fps=30,backend='obs',fmt=pyvirtualcam.PixelFormat.BGR) as cam:
-        # Only the test can intentionally select our output as the input.
         with patch("pipeline.cameras",return_value=[source]):
             cam.send(a)
             receiver=Capture(source,(1280,720),30)

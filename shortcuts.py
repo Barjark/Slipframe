@@ -1,4 +1,3 @@
-"""Windows hotkeys only. No keyboard hook or background polling."""
 import ctypes
 from ctypes import wintypes
 from PySide6.QtCore import QAbstractNativeEventFilter, Qt, QTimer

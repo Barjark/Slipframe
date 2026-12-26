@@ -1,4 +1,3 @@
-"""Input, frame pacing and virtual camera. The GUI only samples the latest preview."""
 from dataclasses import dataclass
 from threading import Event, Thread
 from time import perf_counter as clock
@@ -53,7 +52,6 @@ def fit(frame,size):
     return cv.copyMakeBorder(small,y,h-nh-y,x,w-nw-x,cv.BORDER_CONSTANT)
 
 class Capture(Thread):
-    """Keep reading the driver while the effect or preview is busy."""
     def __init__(self,source,size,fps):
         super().__init__(daemon=True)
         self.source,self.size,self.fps = source,size,fps
@@ -70,8 +68,6 @@ class Capture(Thread):
             if src not in devices:
                 raise RuntimeError("The camera list changed. Refresh inputs and select the camera again.")
             if src.backend == cv.CAP_DSHOW and sum(c.name==src.name for c in devices)==1:
-                # DirectShow drivers can expose only a subset of canvas formats.
-                # Negotiate exact size first, then let the driver choose.
                 w,h=self.size
                 for opts in (dict(video_size=f"{w}x{h}",framerate=str(self.fps)),
                              dict(video_size=f"{w}x{h}"),{}):

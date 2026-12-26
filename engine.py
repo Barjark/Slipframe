@@ -1,4 +1,3 @@
-"""Live macroblock feedback. All images are contiguous BGR, owned by the pipeline."""
 from dataclasses import dataclass
 from fractions import Fraction
 from math import sin, cos, ceil
@@ -29,7 +28,6 @@ PRESETS = {
 }
 
 class Recovery:
-    """Decode real camera P-frames against a deliberately different reference."""
     def __init__(self, shown, raw, fps):
         h,w = raw.shape[:2]
         encoder = self.encoder = av.CodecContext.create("libx264","w")
@@ -52,9 +50,6 @@ class Recovery:
         self.strength = 1.0
         self.previous = self.thumbnail(raw)
 
-        # Both I-frames reset the same stream. The decoder sees only the
-        # glitched one, the encoder predicts from the clean one. Each P-frame
-        # then moves *previously decoded* pixels and adds real camera detail.
         self.decode(self.encode(shown,key=True))
         self.encode(raw,key=True)
 
@@ -83,9 +78,6 @@ class Recovery:
             return None
         decoded = self.decode(packet)
         result = cv.cvtColor(decoded.to_ndarray(),cv.COLOR_YUV2BGR_I420)
-        # A long run of inter frames can carry a strong color/brightness
-        # error even after detail has returned. Reduce it with accumulated
-        # scene motion. This is a single gain, never a screen-space mask.
         current = self.thumbnail(raw)
         change = cv.absdiff(current,self.previous).astype('f')
         self.previous = current
@@ -94,9 +86,6 @@ class Recovery:
         if self.strength < .02:
             return None
         cv.addWeighted(result,self.strength,raw,1-self.strength,0,dst=result)
-        # Once the images agree across the scene, release the codec. A single
-        # quiet frame must not discard a lingering patch on a moving subject.
-        # Sample matching pixels for the convergence test only.
         delta = cv.absdiff(cv.resize(result,(320,184),interpolation=cv.INTER_NEAREST),
                            cv.resize(raw,(320,184),interpolation=cv.INTER_NEAREST))
         tiles = cv.resize(delta,(40,23),interpolation=cv.INTER_AREA)
@@ -142,7 +131,6 @@ class Mosher:
         gray = cv.cvtColor(cv.resize(frame,(384,216),interpolation=cv.INTER_LINEAR),cv.COLOR_BGR2GRAY)
         self.last_raw = frame
         if self.recovery is not None:
-            # Use the latest moving image as the new seed, never the old still.
             self.memory = self.last_output
             self.previous = gray
             self.recovery = None
@@ -153,8 +141,6 @@ class Mosher:
             self.last_output = frame
             return frame
         grid = (ceil(self.w/fx.block),ceil(self.h/fx.block))
-        # Estimate current -> previous displacements. Use one integer vector per
-        # macroblock to preserve sharp edges even after hundreds of generations.
         motion = self.dis.calc(gray,old,None)
         flow = cv.resize(motion, grid, interpolation=cv.INTER_AREA)
         speed = cv.magnitude(flow[:,:,0],flow[:,:,1])
@@ -169,7 +155,7 @@ class Mosher:
         flow[~moving] = 0
         self.activity *= .92
         self.activity[moving] = 1
-        if fx.mode == 1: # Hold vectors while new motion passes through the block
+        if fx.mode == 1:
             refresh = moving & ((self.rng.random(speed.shape)<.12) | (self.echo[:,:,0]==0))
             self.echo[refresh] = flow[refresh]
             self.echo *= .979
@@ -181,8 +167,6 @@ class Mosher:
         displacement = np.rint(np.clip(flow*amount,-self.w*.14,self.w*.14)).astype(np.int16)
         addresses = cv.add(self.base,cv.resize(displacement,(self.w,self.h),interpolation=cv.INTER_NEAREST))
         warped = cv.remap(self.memory,addresses,None,cv.INTER_NEAREST,borderMode=cv.BORDER_REFLECT101)
-        # Sparse clean intra blocks, plus a small residual to bring back detail.
-        # At 100% persistence the frame can be carried indefinitely.
         decay = (100-fx.persistence)*.01
         restore = self.rng.random(speed.shape) < decay**1.65*(1-self.activity*.78)
         mask = cv.resize(restore.astype('uint8'),(self.w,self.h),interpolation=cv.INTER_NEAREST)
@@ -204,7 +188,6 @@ class Mosher:
         return result
 
 class Signal:
-    """Animated three-plane scene for testing without a webcam."""
     def __init__(self,size):
         self.w,self.h = size
         path = Path(__file__).parent / 'assets'
